@@ -1,0 +1,490 @@
+\documentclass[11pt,twocolumn]{article}
+\usepackage[margin=1in]{geometry}
+\PassOptionsToPackage{hyphens}{url}
+\usepackage[hidelinks]{hyperref}
+
+\title{Towards an Agent for Research Paper Discovery}
+\author{Tien-Dung Pham}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This project studies research paper discovery by comparing Asta Find Papers
+and Google Scholar and building an LLM-based paper finder using public
+scholarly APIs. We also propose a context-aware multi-agent workflow in which
+an orchestrator coordinates source-specific agents and reranks merged results.
+The proposed workflow and comparative performance remain to be evaluated.
+\end{abstract}
+
+\section{Introduction}
+Finding papers requires query formulation, screening, and exploration of
+related work. We study Asta Find Papers and Google Scholar, build an LLM-based
+paper finder, and propose a new agent workflow.
+
+\section{Observe and Compare}
+
+\subsection{Method}
+This planned protocol compares Asta Find Papers, Google Scholar, and our
+agent on the same information needs. No comparative results are available yet.
+
+\subsubsection{Query Set and Experimental Settings}
+We will select 20--50 questions from PaSa's RealScholarQuery test set and
+record their IDs and selection method \cite{pasa}. Its reference papers are
+not assumed exhaustive. For each system, we will record the first 10 unique
+results in order, without manual citation following or further reformulation.
+We will record submitted queries, dates, filters, modes, status, time, and
+available API and LLM costs; short and failed runs will be reported separately.
+RealScholarQuery uses an October 1, 2024 query date \cite{pasa}. Current
+systems may return later papers, which are not automatically irrelevant; we
+will note publication dates, available filters, and corpus differences.
+
+\paragraph{Judgment and scoring.}
+Results will be pooled and deduplicated for judgment while retaining original
+ranks. Reviewers will label each paper \texttt{relevant}, \texttt{irrelevant},
+or \texttt{uncertain}, recording evidence and disagreements and hiding the
+source system where practical. Absence from the reference set does not imply
+irrelevance.
+
+Ideally, the primary evaluation would score only completed runs. For this
+preliminary report, we will also score partial runs, while reporting completed
+and partial results separately and recording their counts. The project is
+constrained by an approximately 900-token limit, only a few tens of minutes
+of work per day, and no budget for paid API keys. Only free API keys are
+used; their request limits and slower responses make complete runs difficult
+within the available time. Partial-run scores describe only returned papers
+and may not be comparable to completed runs.
+
+Precision is relevant papers divided by unique returned papers; its upper
+bound also counts uncertain papers as relevant. Empty completed or partial
+runs score zero; failed runs are not scored. Reference-set recall is the
+fraction of reference papers found using identifiers or title matching, not
+recall over all relevant literature. We will report per-query and mean
+scores, unique relevant papers, time, and failures. Limited time, differing
+indexes, uncertain labels, reference coverage, and sample size constrain
+interpretation.
+
+\subsubsection{Results}
+
+\paragraph{Offline evaluation implementation.}
+Search uses a questions-only CSV; an offline evaluator loads PaSa's
+references separately \cite{pasa}. This does not prove that earlier runs were
+free of leakage; test labels must not be used to tune the system. The
+evaluator computes reference recall, hit, and reciprocal rank using arXiv IDs
+or unambiguous exact normalized titles. Relevance is judged manually, and
+precision bounds require all returned papers to be labelled. Completed and
+partial runs are scored separately; samples and other statuses are excluded.
+Input hashes identify the files, and existing annotations are preserved or
+the write is rejected. The collector does not save failed attempts, so its
+output alone cannot establish failure rates.
+
+\paragraph{Title-based analysis of saved results.}
+An analysis endpoint matches normalized titles one-to-one using
+SequenceMatcher similarity strictly above 80 percent. It produces paper-level
+matches, a summary, and charts of matched and unmatched proportions for the
+reference and returned sets. Empty-set proportions are undefined. These
+approximate matches may differ from identifier-based metrics.
+
+\paragraph{Running data collection and evaluation.}
+The combined collector runs Paper Finder first and reuses its provider results
+for the standard workflow, so the two local runs are not independent.
+It defaults to \texttt{fast} and stops at the first failure without publishing
+that batch. The papers-only collector runs the standard workflow independently
+and saves successful questions as it goes. The evaluator scores saved results
+offline; researchers add evidence and labels before recomputing precision.
+The quickstart documents requests, file formats, and startup \cite{quickstart}.
+Completed and partial comparisons must report matching question IDs and
+exclusions. These procedures are not evidence of completed experiments.
+
+\subsection{Understanding Find Papers}
+Ai2 describes Paper Finder, later incorporated into Asta as Find Papers, as a
+semi-rigid workflow: predefined search flows are guided at selected points by
+LLM decisions \cite{paperfinder,asta}. The description below reflects Ai2's
+2025 publication and its public snapshot, not a verified account of the
+current live service \cite{paperfinder,snapshot}.
+
+\begin{enumerate}
+    \item \textbf{Interpret the request.} A query analyzer identifies the
+    intended search, semantic requirements, metadata constraints, and
+    preferences such as recency or prominence.
+    \item \textbf{Select a workflow.} The system routes requests to paths such
+    as a specific-paper, semantic, author, or metadata search.
+    \item \textbf{Retrieve candidates.} For semantic search, Ai2 describes
+    LLM-generated reformulations, three dense indexes, Semantic Scholar
+    keyword search, and candidate discovery through citations in snippets.
+    \item \textbf{Judge relevance.} An LLM assesses separate semantic
+    subcriteria using available evidence such as titles, abstracts, and
+    snippets. A judgment is a screening signal, not proof that every
+    requirement is satisfied.
+    \item \textbf{Expand and rank.} A more extensive workflow can reformulate
+    queries and follow citation relationships. Ai2 also describes a batched
+    multi-armed-bandit approach to prioritize candidate-source pools. Results
+    are ranked using relevance and requested metadata preferences and
+    presented with explanations.
+\end{enumerate}
+
+Ai2's public code is a frozen snapshot and differs from the live system;
+production index details and ranking weights are not fully disclosed
+\cite{paperfinder,snapshot}. Find Papers must also be distinguished from Asta's
+Summarize Literature: observations about citation selection in generated
+reports do not by themselves establish how Find Papers retrieves or ranks
+papers \cite{asta}.
+
+Ai2 describes a faster mode with fewer initial candidates and no iterative
+follow-up, and a more extensive mode that searches further
+\cite{paperfinder}. In the documented snapshot, the fast path can still
+expand candidates through retrieved snippets; this is distinct from a second
+iterative search round. These modes and details should not be assumed to
+describe the current live interface.
+
+\subsection{Findings}
+The following findings synthesize published descriptions and documented
+limitations; they are not results from a controlled head-to-head experiment.
+
+\paragraph{Different allocations of work.}
+Find Papers can interpret a complex information need, reformulate searches,
+and screen candidates. Google Scholar instead presents ranked search results
+and tools such as date filters, related articles, and citation links, leaving
+more query refinement and screening to the researcher
+\cite{paperfinder,scholarabout,scholarhelp}. The key difference is the
+allocation of search and screening work, rather than a demonstrated guarantee
+of higher completeness or accuracy for either system.
+
+\paragraph{Strengths and limitations of Find Papers.}
+Natural-language criteria and iterative search may help researchers explore
+unfamiliar terminology and build an initial shortlist. However, relevance
+judgments and explanations can misread criteria or overstate what limited
+evidence supports. Ai2 identifies difficult cases including unfamiliar
+terminology, long queries, numerical conditions, negation, and criteria
+distributed across a paper \cite{paperfinder}. Citation links provide
+discovery paths, not proof of relevance or quality.
+
+\paragraph{Strengths and limitations of Google Scholar.}
+Scholar supports direct title, author, and keyword searches, as well as manual
+citation exploration, alerts, and links to available versions
+\cite{scholarhelp}. Its broad index is not guaranteed to be exhaustive, and
+its complete ranking algorithm is not public \cite{scholarabout,scholarhelp}.
+Bibliographic and citation-record errors have been documented
+\cite{scholarerrors}. A study of multilingual searches also found a risk of
+lower visibility for non-English documents in its tested conditions; this
+should not be generalized to every query \cite{languagebias}.
+
+\paragraph{Interpretation.}
+The tools may be complementary: Find Papers can support exploration and
+initial screening, while Scholar provides another search route and
+user-directed citation exploration. Agreement between tools does not
+independently validate a paper's claims, and neither tool alone guarantees a
+comprehensive search. A controlled comparison is required to determine how
+their performance differs on the chosen tasks.
+
+\subsection{State of the Art}
+\subsubsection{Research Paper Search and Information Retrieval}
+Scientific retrieval must bridge differences between a researcher's wording
+and the language of relevant papers. SPECTER learns document representations
+using citation-graph relationships, illustrating how scholarly structure can
+inform semantic representations \cite{specter}. Such representations can
+complement keyword search, although similarity alone does not establish that
+all conditions in a complex request are met.
+
+LitSearch provides 597 expert-examined or edited literature-search queries
+about machine learning and natural language processing. In its experimental
+setup, the authors report a substantial recall@5 gap between BM25 and the
+best evaluated dense retriever, with further gains from LLM reranking
+\cite{litsearch}. Its subject and corpus scope limit generalization to other
+disciplines and search settings. Ai2 reports evaluating Paper Finder on
+LitSearch using a much larger Semantic Scholar corpus than the benchmark's
+supplied collection \cite{paperfinder}; those results should not be compared
+directly with numbers obtained under the original corpus setup.
+
+\subsubsection{Agentic Literature Search}
+ReAct studies interleaving LLM reasoning and actions to acquire external
+information \cite{react}. It is a general agent approach, not evidence that
+Find Papers implements ReAct. PaSa applies an agentic approach directly to
+paper discovery: its crawler can search and expand citations, while a
+selector assesses candidates. The authors report results against several
+baselines, including Google Scholar, on their RealScholarQuery benchmark
+\cite{pasa}. Those findings concern the paper's particular queries,
+baselines, and evaluation protocol; they do not establish that PaSa or
+Find Papers is better for every discipline or user.
+
+\subsubsection{Positioning Find Papers and Google Scholar}
+Find Papers combines multiple retrieval sources, criterion-level assessment,
+and optional iterative expansion in a predefined workflow
+\cite{paperfinder}; PaSa provides a related example of separating discovery
+from selection \cite{pasa}. Google Scholar offers a broad scholarly index and
+user-directed exploration, while disclosing ranking signals rather than its
+complete ranking method \cite{scholarabout}. These descriptions motivate
+evaluating retrieval, screening, and researcher effort separately, instead
+of treating a plausible explanation as evidence of retrieval quality.
+
+\section{Design and Implementation}
+\subsection{Design and Rationale}
+The implemented service uses PydanticAI for typed LLM outputs and Python
+orchestration. It separates query analysis, workflow labeling, retrieval,
+deduplication, relevance assessment, and ranking. Provenance and resource
+limits support inspection, but do not establish search quality.
+
+\paragraph{Request interpretation and routing.}
+The Paper Finder endpoint is
+\texttt{POST} \nolinkurl{/api/v1/research/papersfinder/search}, with a required
+\texttt{question}, an optional result \texttt{limit} of 1--20, and an
+\texttt{operation\_mode} of \texttt{infer}, \texttt{fast}, or
+\texttt{diligent}. A separate \nolinkurl{/api/v1/research/papers/search}
+endpoint provides a simpler local baseline and does not accept a mode.
+Typed analysis extracts intent and criteria; a separate specification agent
+extracts metadata constraints. The workflow label reflects the inferred
+intent or metadata. Conflicting year extractions produce a warning and partial
+status; metadata constraints are also submitted to the relevance judge
+\cite{pydanticai}.
+
+\paragraph{Discovery and assessment.}
+The service uses public scholarly APIs rather than Ai2's private indexes
+\cite{snapshot,semanticscholar,openalex}. The LLM formulates searches and
+assesses criteria separately using available title, abstract, and metadata
+evidence. The service applies an extracted year filter when year extractions
+agree and asks the judge to assess requested metadata constraints.
+Unknown required criteria are not treated as confirmed matches. This
+conservative rule may improve precision but may also omit relevant papers
+when evidence is insufficient; the trade-off remains unmeasured.
+
+\paragraph{Modes and ranking.}
+\texttt{infer} is the default. For broad requests, \texttt{infer} and
+\texttt{fast} select the \texttt{fast} workflow label; \texttt{diligent}
+selects the \texttt{diligent} label. All three currently execute one
+retrieval iteration, with the same per-provider result limit; \texttt{infer}
+does not adaptively select a mode. \texttt{diligent} has larger LLM usage
+ceilings, but does not currently add a second iteration or citation
+expansion. Other workflow labels reflect the detected intent or metadata.
+Final ranking uses criterion matches, requested recency or citation preferences,
+and source rank. The implementation lacks Ai2's dense indexes and bandit
+selection; equivalent coverage or quality is not claimed \cite{snapshot}.
+
+\subsection{System Implementation}
+The service supports Anthropic Claude, OpenAI-compatible endpoints, and
+Google Gemini via PydanticAI. OpenRouter can use the OpenAI-compatible path
+with its API key, model ID, and base URL; the OpenAI SDK supplies the Bearer
+authorization header. The simulation configuration uses
+\nolinkurl{nvidia/nemotron-3.5-lightning:free} through OpenRouter, with
+\texttt{OPENAI\_MODEL} set to that model ID and \texttt{LLM\_BASE\_URL} set
+to \nolinkurl{https://openrouter.ai/api/v1}. The user may select another
+available compatible model by changing \texttt{OPENAI\_MODEL}. Search results
+are written to \nolinkurl{benchmark_result.csv}; its rows do not record the
+model ID, so model and settings must be recorded separately for each run.
+This configuration is not evidence that an experiment has been completed.
+Compatible authentication alone does not guarantee
+that a model supports the tool calls and structured outputs required by the
+agents. If multiple keys are configured, the service selects Claude, then
+the OpenAI-compatible endpoint, then Gemini; a failed call does not trigger
+a switch to another provider. The optional base URL is shared by the
+selected provider and must be changed or cleared when switching endpoints.
+The code formulates one search for each of OpenAlex, Semantic Scholar,
+arXiv, and Crossref. The response exposes the analysis,
+plan, provider outcomes, warnings, stop reason, returned papers, and
+per-paper assessments and retrieval provenance. It does not retrieve full
+paper documents.
+
+The judgment validator checks paper and criterion identifiers, requires
+candidate-specific evidence for positive and negative decisions, and checks
+that any quote occurs verbatim in the cited evidence. These checks validate
+the form and provenance of a decision, not its semantic correctness.
+Candidates are deduplicated and assessed in batches of at most 20.
+The PydanticAI usage ceilings are 12 requests and 120,000 input / 20,000
+output tokens for \texttt{infer} and \texttt{fast}, and 24 requests and
+240,000 input / 40,000 output tokens for \texttt{diligent}; per-agent
+limits also apply, and a wrapper retry is a separate underlying call.
+Budgets, provider failures, or insufficient evidence can
+yield partial responses. The code and startup
+instructions are described in the quickstart \cite{quickstart}; end-to-end
+behavior with live providers still requires verification.
+
+\paragraph{Retry and failure handling.}
+For recognized LLM, HTTP, or timeout errors, the research model wrapper
+retries once after 60 seconds; PydanticAI output-validation retries are
+configured separately. Standard paper search retries a failed scholarly
+provider once after 60 seconds on HTTP, request, timeout, or invalid-metadata
+errors. Paper Finder permits up to three attempts with a five-second delay;
+both use a 40-second per-attempt timeout.
+Successful sources can still contribute when another fails; if all fail,
+the request reports an error. Each model call has a 60-second timeout,
+but the search has no fixed overall deadline. Retries do not guarantee
+success and can increase latency and cost.
+
+\subsection{Evaluation Against Find Papers and Google Scholar}
+The three-system comparison will follow the RealScholarQuery protocol in
+Section~2.1. Per-query analysis should distinguish retrieval misses from incorrect relevance
+judgments where internal traces are available, and identify failed semantic
+or metadata constraints. No evaluation results are available yet.
+
+\subsection{Results and Limitations}
+The repository's example benchmark responses are explicitly marked as samples
+and are not experimental evidence. Comparative performance, live-system
+reliability, user effort, and cost are not yet measured. The local collector
+does not collect Asta or Scholar results or persist failed attempts. Although
+completed-only scoring is preferable, the preliminary evaluation also scores
+partial runs because of the token, time, and free-API limitations described
+above. Completed and partial scores and counts will be reported separately;
+partial results may omit sources or papers and may bias comparisons.
+
+\section{Innovative Capability}
+\subsection{Motivation and Novelty}
+The proposed idea is a context-aware, multi-agent search with one specialized
+agent per scholarly source. Its aim is to adapt retrieval to the researcher's
+background and to combine source-specific searches. This proposal draws on
+ReAct's interleaving of reasoning and actions \cite{react}; individual
+components, including multi-source retrieval and reranking, are not claimed
+as new. The proposed combination must be compared with Find Papers, PaSa,
+and other prior work before making a novelty claim \cite{paperfinder,pasa}.
+
+\subsection{Implementation}
+The following is a proposed design, not an implemented capability. An
+orchestrator analyzes the original question, uses available background
+context to enrich metadata and rewrite the question, then dispatches the raw
+question, rewritten question, and metadata to four source agents: OpenAlex,
+Semantic Scholar, arXiv, and Crossref. The metadata may include query history,
+geographic location, expertise, discipline, level, title, paper type, and
+other relevant context when available. The meaning and provenance of these
+fields, how context is supplied, and privacy handling remain to be specified.
+
+Each source agent would use a ReAct-style reasoning and action loop, informed
+by the supplied context and domain knowledge, to perform keyword and semantic
+searches, merge the source's candidates, and rerank them. Semantic retrieval
+availability and implementation must be established separately for each
+source. The orchestrator would then merge all source results, deduplicate
+papers, rerank them, and return the papers with relevant metadata and source
+provenance. Repeated appearances would increase a paper's final ranking score:
+the more often a paper appears, the stronger the intended boost. The
+occurrence-counting rule, score formula, and interaction with relevance
+remain to be specified. Duplicate appearances indicate retrieval agreement,
+not independent proof of relevance or quality.
+
+\subsection{Evaluation and Results}
+Evaluation is pending implementation. A planned paired comparison would use
+the same questions to compare the existing system with the proposed approach,
+and ablate the context and duplicate-frequency boost separately. Report
+relevance, reference-set recall, ranking, latency, cost, failures, and cases
+where frequently retrieved papers displace relevant single-source papers.
+No improvement or measured result is claimed yet.
+
+\section{Use of AI Tools}
+The researcher first used an LLM to interpret the assignment PDF
+\cite{assignment}. The LLM was then asked to find relevant websites and
+papers and compare Paper Finder with Google Scholar; the comparison was
+recorded in a project Markdown document \cite{comparisonnotes}. A separate
+online literature search informed an architecture note about Paper Finder
+\cite{architecturenotes}.
+
+Next, the researcher downloaded Paper Finder's public source snapshot and
+asked the LLM to analyze the code and generate a workflow document
+\cite{snapshot,workflownotes}. The architecture and workflow documents were
+used to revise the comparison and create a separate implementation plan
+\cite{comparisonnotes,architecturenotes,workflownotes,projectplan}. That plan
+describes a service and its parameters for simulating aspects of Paper
+Finder's operation; it does not claim an exact reproduction of the live
+system.
+
+Using documents produced at different stages was intended to support
+cross-checking and reduce bias or LLM hallucination. This process does not
+guarantee correctness: source claims, code interpretations, and experimental
+results still require human verification. An AI assistant also helped
+synthesize the notes, inspect selected public sources, and draft this report.
+
+\section{Conclusion}
+Ai2's public Paper Finder snapshot is no longer maintained and may not reflect
+current search workflows, which continue to evolve. The proposed
+context-aware multi-agent design, supported by capable LLMs, offers a possible
+path to improve paper discovery, but its results remain unverified. This work
+has room for further development; limited time and cost restricted the scope
+to the analysis and conclusions presented here.
+
+\clearpage
+\begin{thebibliography}{99}
+\bibitem{paperfinder}
+Ai2. ``Introducing Ai2 Paper Finder.'' 2025.
+\url{https://allenai.org/blog/paper-finder}
+
+\bibitem{asta}
+Ai2. ``Asta: Accelerating Science Through Trustworthy Agentic AI.'' 2025.
+\url{https://allenai.org/blog/asta}
+
+\bibitem{snapshot}
+Ai2. \emph{Asta Paper Finder: Public Code Snapshot}.
+\url{https://github.com/allenai/asta-paper-finder}
+
+\bibitem{scholarabout}
+Google. ``About Google Scholar.''
+\url{https://scholar.google.com/intl/en/scholar/about.html}
+
+\bibitem{scholarhelp}
+Google. ``Google Scholar Search Help.''
+\url{https://scholar.google.com/intl/en/scholar/help.html}
+
+\bibitem{scholarerrors}
+E. Ordu\~na-Malea, A. Mart\'in-Mart\'in, and E. Delgado L\'opez-C\'ozar.
+``Google Scholar as a Source for Scholarly Evaluation: A Bibliographic Review
+of Database Errors.'' \emph{Revista Espa\~nola de Documentaci\'on Cient\'ifica},
+40(4), e185, 2017. \url{https://doi.org/10.3989/redc.2017.4.1400}
+
+\bibitem{languagebias}
+C. Rovira, L. Codina, and C. Lopezosa. ``Language Bias in the Google Scholar
+Ranking Algorithm.'' \emph{Future Internet}, 13(2), 31, 2021.
+\url{https://doi.org/10.3390/fi13020031}
+
+\bibitem{specter}
+A. Cohan et al. ``SPECTER: Document-level Representation Learning using
+Citation-informed Transformers.'' ACL, 2020.
+\url{https://arxiv.org/abs/2004.07180}
+
+\bibitem{litsearch}
+A. Ajith et al. ``LitSearch: A Retrieval Benchmark for Scientific Literature
+Search.'' EMNLP, 2024. \url{https://arxiv.org/abs/2407.18940}.
+Code and dataset: \url{https://github.com/princeton-nlp/LitSearch}
+
+\bibitem{react}
+S. Yao et al. ``ReAct: Synergizing Reasoning and Acting in Language Models.''
+ICLR, 2023. \url{https://arxiv.org/abs/2210.03629}
+
+\bibitem{pasa}
+Y. He et al. ``PaSa: An LLM Agent for Comprehensive Academic Paper Search.''
+ACL, 2025. \url{https://arxiv.org/abs/2501.10120}.
+Code and dataset: \url{https://github.com/bytedance/pasa}
+
+\bibitem{pydanticai}
+Pydantic. ``Pydantic AI Documentation.''
+\url{https://ai.pydantic.dev/}
+
+\bibitem{openalex}
+OpenAlex. ``OpenAlex Help Center.''
+\url{https://help.openalex.org/}
+
+\bibitem{semanticscholar}
+Semantic Scholar. ``Academic Graph API Documentation.''
+\url{https://api.semanticscholar.org/api-docs/graph}
+
+\bibitem{assignment}
+Project assignment. Paper finder agent requirements. Supplied PDF.
+
+\bibitem{comparisonnotes}
+Project documentation. ``Ai2 Asta Find Papers and Google Scholar: How They
+Differ.''
+\href{run:../asta_find_papers_vs_google_scholar.md}{\nolinkurl{asta_find_papers_vs_google_scholar.md}}.
+
+\bibitem{architecturenotes}
+Project documentation. ``Ai2 Asta Paper Finder: How It Works and an
+Implementation Blueprint.''
+\href{run:../ai2_asta_paper_finder_architecture.md}{\nolinkurl{ai2_asta_paper_finder_architecture.md}}.
+
+\bibitem{workflownotes}
+Project documentation. ``PaperFinder Workflow.''
+\href{run:../PAPER_FINDER_WORKFLOW.md}{\nolinkurl{PAPER_FINDER_WORKFLOW.md}}.
+
+\bibitem{projectplan}
+Project documentation. ``Paper Finder Simulation Plan.''
+\href{run:../Paper_Finder_Plan.md}{\nolinkurl{Paper_Finder_Plan.md}}.
+
+\bibitem{quickstart}
+Project documentation. ``Paper Finder Quickstart.''
+\href{run:../Paper_Finder_Quickstart.md}{\nolinkurl{Paper_Finder_Quickstart.md}}.
+\end{thebibliography}
+
+\end{document}

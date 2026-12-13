@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500" role="img">
+<title>Match and non-match percentage distribution</title>
+<rect width="800" height="500" fill="white"/>
+<g font-family="sans-serif" font-size="12" fill="#222">
+<text x="400" y="26" text-anchor="middle" font-size="18">Match and non-match percentage distribution</text>
+<path d="M 75 55 V 410 H 750" fill="none" stroke="#333"/>
+<rect x="95" y="38" width="10" height="10" fill="#486a85"/>
+<text x="109" y="47">Reference matched</text>
+<rect x="270" y="38" width="10" height="10" fill="#a9c2d1"/>
+<text x="284" y="47">Reference unmatched</text>
+<rect x="445" y="38" width="10" height="10" fill="#ba6b29"/>
+<text x="459" y="47">Returned matched</text>
+<rect x="620" y="38" width="10" height="10" fill="#edc299"/>
+<text x="634" y="47">Returned unmatched</text>
+<text x="20" y="230" transform="rotate(-90 20 230)" text-anchor="middle">Runs</text>
+<text x="68" y="414.0" text-anchor="end">0</text>
+<text x="68" y="325.2" text-anchor="end">3.25</text>
+<text x="68" y="236.5" text-anchor="end">6.5</text>
+<text x="68" y="147.8" text-anchor="end">9.75</text>
+<text x="68" y="59.0" text-anchor="end">13</text>
+<rect x="78.0" y="55.0" width="14" height="355.0" fill="#486a85"><title>Reference matched: 13 runs</title></rect>
+<rect x="93.0" y="410.0" width="14" height="0.0" fill="#a9c2d1"><title>Reference unmatched: 0 runs</title></rect>
+<rect x="108.0" y="246.2" width="14" height="163.8" fill="#ba6b29"><title>Returned matched: 6 runs</title></rect>
+<rect x="123.0" y="355.4" width="14" height="54.6" fill="#edc299"><title>Returned unmatched: 2 runs</title></rect>
+<text x="75.0" y="428" text-anchor="middle">0%</text>
+<rect x="145.5" y="355.4" width="14" height="54.6" fill="#486a85"><title>Reference matched: 2 runs</title></rect>
+<rect x="160.5" y="410.0" width="14" height="0.0" fill="#a9c2d1"><title>Reference unmatched: 0 runs</title></rect>
+<rect x="175.5" y="410.0" width="14" height="0.0" fill="#ba6b29"><title>Returned matched: 0 runs</title></rect>
+<rect x="190.5" y="410.0" width="14" height="0.0" fill="#edc299"><title>Returned unmatched: 0 runs</title></rect>
+<text x="142.5" y="428" text-anchor="middle">10%</text>
+<rect x="213.0" y="382.7" width="14" height="27.3" fill="#486a85"><title>Reference matched: 1 runs</title></rect>
+<rect x="228.0" y="410.0" width="14" height="0.0" fill="#a9c2d1"><title>Reference unmatched: 0 runs</title></rect>
+<rect x="243.0" y="300.8" width="14" height="109.2" fill="#ba6b29"><title>Returned matched: 4 runs</title></rect>
+<rect x="258.0" y="410.0" width="14" height="0.0" fill="#edc299"><title>Returned unmatched: 0 runs</title></rect>
+<text x="210.0" y="428" text-anchor="middle">20%</text>
+<rect x="280.5" y="410.0" width="14" height="0.0" fill="#486a85"><title>Reference matched: 0 runs</title></rect>
+<rect x="295.5" y="410.0" width="14" height="0.0" fill="#a9c2d1"><title>Reference unmatched: 0 runs</title></rect>
+<rect x="310.5" y="410.0" width="14" height="0.0" fill="#ba6b29"><title>Returned matched: 0 runs</title></rect>
+<rect x="325.5" y="410.0" width="14" height="0.0" fill="#edc299"><title>Returned unmatched: 0 runs</title></rect>
+<text x="277.5" y="428" text-anchor="middle">30%</text>
+<rect x="348.0" y="410.0" width="14" height="0.0" fill="#486a85"><title>Reference matched: 0 runs</title></rect>
+<rect x="363.0" y="410.0" width="14" height="0.0" fill="#a9c2d1"><title>Reference unmatched: 0 runs</title></rect>
+<rect x="378.0" y="328.1" width="14" height="81.9" fill="#ba6b29"><title>Returned matched: 3 runs</title></rect>
+<rect x="393.0" y="382.7" width="14" height="27.3" fill="#edc299"><title>Returned unmatched: 1 runs</title></rect>
+<text x="345.0" y="428" text-anchor="middle">40%</text>
+<rect x="415.5" y="410.0" width="14" height="0.0" fill="#486a85"><title>Reference matched: 0 runs</title></rect>
+<rect x="430.5" y="410.0" width="14" height="0.0" fill="#a9c2d1"><title>Reference unmatched: 0 runs</title></rect>
+<rect x="445.5" y="410.0" width="14" height="0.0" fill="#ba6b29"><title>Returned matched: 0 runs</title></rect>
+<rect x="460.5" y="410.0" width="14" height="0.0" fill="#edc299"><title>Returned unmatched: 0 runs</title></rect>
+<text x="412.5" y="428" text-anchor="middle">50%</text>
+<rect x="483.0" y="410.0" width="14" height="0.0" fill="#486a85"><title>Reference matched: 0 runs</title></rect>
+<rect x="498.0" y="410.0" width="14" height="0.0" fill="#a9c2d1"><title>Reference unmatched: 0 runs</title></rect>
+<rect x="513.0" y="382.7" width="14" height="27.3" fill="#ba6b29"><title>Returned matched: 1 runs</title></rect>
+<rect x="528.0" y="328.1" width="14" height="81.9" fill="#edc299"><title>Returned unmatched: 3 runs</title></rect>
+<text x="480.0" y="428" text-anchor="middle">60%</text>
+<rect x="550.5" y="410.0" width="14" height="0.0" fill="#486a85"><title>Reference matched: 0 runs</title></rect>
+<rect x="565.5" y="382.7" width="14" height="27.3" fill="#a9c2d1"><title>Reference unmatched: 1 runs</title></rect>
+<rect x="580.5" y="410.0" width="14" height="0.0" fill="#ba6b29"><title>Returned matched: 0 runs</title></rect>
+<rect x="595.5" y="355.4" width="14" height="54.6" fill="#edc299"><title>Returned unmatched: 2 runs</title></rect>
+<text x="547.5" y="428" text-anchor="middle">70%</text>
+<rect x="618.0" y="410.0" width="14" height="0.0" fill="#486a85"><title>Reference matched: 0 runs</title></rect>
+<rect x="633.0" y="355.4" width="14" height="54.6" fill="#a9c2d1"><title>Reference unmatched: 2 runs</title></rect>
+<rect x="648.0" y="410.0" width="14" height="0.0" fill="#ba6b29"><title>Returned matched: 0 runs</title></rect>
+<rect x="663.0" y="355.4" width="14" height="54.6" fill="#edc299"><title>Returned unmatched: 2 runs</title></rect>
+<text x="615.0" y="428" text-anchor="middle">80%</text>
+<rect x="685.5" y="410.0" width="14" height="0.0" fill="#486a85"><title>Reference matched: 0 runs</title></rect>
+<rect x="700.5" y="55.0" width="14" height="355.0" fill="#a9c2d1"><title>Reference unmatched: 13 runs</title></rect>
+<rect x="715.5" y="355.4" width="14" height="54.6" fill="#ba6b29"><title>Returned matched: 2 runs</title></rect>
+<rect x="730.5" y="246.2" width="14" height="163.8" fill="#edc299"><title>Returned unmatched: 6 runs</title></rect>
+<text x="682.5" y="428" text-anchor="middle">90%</text>
+<text x="750" y="428" text-anchor="middle">100%</text>
+<text x="412" y="463" text-anchor="middle">Percentage per run (last bin includes 100%)</text>
+</g>
+</svg>
